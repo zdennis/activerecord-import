@@ -331,6 +331,8 @@ One big difference between MySQL and PostgreSQL support is that MySQL will handl
 
 This will use MySQL's `ON DUPLICATE KEY UPDATE` or Postgres/SQLite `ON CONFLICT DO UPDATE` to do upsert.
 
+Symbols in `:conflict_target` and `:constraint_name` are quoted as column and constraint names. Strings are added to the SQL as written, so a conflict target can be an index expression such as `"lower(email)"`. String options (`:conflict_target`, `:constraint_name`, `:index_predicate`, `:condition`, and `:columns` or `on_duplicate_key_update` given as a string) are SQL fragments: write them in your code and never build them from user input.
+
 Basic Update
 
 ```ruby

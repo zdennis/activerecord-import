@@ -651,6 +651,40 @@ def should_support_postgresql_upsert_functionality
           end
         end
 
+        context "with identifiers named after a reserved word" do
+          setup do
+            Section.import %w(order name), [[1, "Intro"]], validate: false
+          end
+
+          it "quotes symbol columns in :conflict_target" do
+            Section.import %w(order name), [[1, "Introduction"]], on_duplicate_key_update: { conflict_target: [:order], columns: [:name] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "Introduction", Section.find(1).name
+          end
+
+          it "quotes symbol columns in :conflict_target when ignoring duplicates" do
+            Section.import %w(order name), [[1, "Introduction"]], on_duplicate_key_ignore: { conflict_target: [:order] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "Intro", Section.find(1).name
+          end
+
+          it "quotes a symbol :constraint_name" do
+            Section.import %w(order name), [[1, "Introduction"]], on_duplicate_key_update: { constraint_name: :order, columns: [:name] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "Introduction", Section.find(1).name
+          end
+
+          it "uses a string :conflict_target as written so it can name an index expression" do
+            Section.import %w(order name), [[2, "INTRO"]], on_duplicate_key_update: { conflict_target: "lower(name)", columns: [:name] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "INTRO", Section.find(1).name
+          end
+        end
+
         context "with no :conflict_target or :constraint_name" do
           context "with a primary key named after a reserved word" do
             it "uses the quoted primary key as the conflict target" do

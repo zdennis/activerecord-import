@@ -1,3 +1,14 @@
+## Unreleased
+
+### Fixes
+
+* Quote Symbol values in `:conflict_target` (PostgreSQL and SQLite) and `:constraint_name`
+  (PostgreSQL), as 3.0.1 did for the default conflict target, so `on_duplicate_key_update` and
+  `on_duplicate_key_ignore` work with columns and constraints named after a reserved word such
+  as `order`. Strings are still used as written, so a conflict target can be an index
+  expression such as `"lower(email)"`. On PostgreSQL a quoted name is case-sensitive, so a
+  Symbol must match the name as stored: lowercase, unless it was created with quotes.
+
 ## Changes in 3.0.1
 
 ### Fixes

@@ -162,10 +162,18 @@ module ActiveRecord::Import::SQLite3Adapter
     conflict_target = args[:conflict_target]
     index_predicate = args[:index_predicate]
     if conflict_target.present?
-      sql = "(#{Array( conflict_target ).reject( &:blank? ).join( ', ' )}) "
+      sql = "(#{sql_for_conflict_target_columns( conflict_target )}) "
       sql += "WHERE #{index_predicate} " if index_predicate
       sql
     end
+  end
+
+  # Symbols name columns and are quoted. Strings are used as written, so they
+  # can hold an index expression such as "lower(email)".
+  def sql_for_conflict_target_columns( conflict_target ) # :nodoc:
+    Array( conflict_target ).reject( &:blank? ).map do |column|
+      column.is_a?( Symbol ) ? quote_column_name( column ) : column
+    end.join( ', ' )
   end
 
   def sql_for_default_conflict_target( primary_key )
