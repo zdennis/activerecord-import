@@ -16,12 +16,13 @@ We'll reply as soon as we can and keep you updated on the fix.
 ## Scope
 
 activerecord-import builds SQL from your models, column names and values. Values are always
-quoted, and so are column names taken from the model or given as Symbols.
+quoted, and so are the model's column names.
 
 Some options take SQL fragments from your code and add them to the statement as written:
 
 * `on_duplicate_key_update` given as a String, or with `:columns` given as a String
 * String values in `:conflict_target`, `:constraint_name`, `:index_predicate` and `:condition`
+* `:returning` values that aren't columns of the model
 * `:post_sql` and `:pre_sql`
 
 These options behave like ActiveRecord's `where("...")` and `order("...")`: building them from
