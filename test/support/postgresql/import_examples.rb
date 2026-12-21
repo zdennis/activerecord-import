@@ -651,7 +651,7 @@ def should_support_postgresql_upsert_functionality
           end
         end
 
-        context "with identifiers named after a reserved word" do
+        context "with symbol identifiers that need quoting" do
           setup do
             Section.import %w(order name), [[1, "Intro"]], validate: false
           end
@@ -675,6 +675,13 @@ def should_support_postgresql_upsert_functionality
 
             assert_equal 1, Section.count
             assert_equal "Introduction", Section.find(1).name
+          end
+
+          it "quotes symbol columns in :conflict_target that Rails created with mixed case" do
+            Car.import [:Name], [["Mini"]], validate: false
+            Car.import [:Name], [["Mini"]], on_duplicate_key_update: { conflict_target: [:Name], columns: [:Name] }, validate: false
+
+            assert_equal 1, Car.count
           end
 
           it "uses a string :conflict_target as written so it can name an index expression" do
