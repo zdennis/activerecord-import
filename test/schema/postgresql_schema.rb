@@ -105,4 +105,7 @@ ActiveRecord::Schema.define do
   create_table :sections, primary_key: :order, force: :cascade do |t|
     t.string :name
   end
+
+  execute 'ALTER TABLE sections RENAME CONSTRAINT sections_pkey TO "order"'
+  execute "CREATE UNIQUE INDEX index_sections_on_lower_name ON sections (lower(name))"
 end

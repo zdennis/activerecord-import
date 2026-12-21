@@ -75,7 +75,7 @@ jobs:
           - ruby: jruby-9.4.8.0
             env:
               AR_VERSION: '7.0'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     continue-on-error: ${{ matrix.experimental || false }}
     env:
       AR_VERSION: ${{ matrix.env.AR_VERSION }}
@@ -163,7 +163,7 @@ jobs:
           - '8.1'
           - '7.2'
           - '6.1'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       AR_VERSION: ${{ matrix.ar_version }}
       RUBYOPT: --enable-frozen-string-literal
@@ -191,7 +191,7 @@ jobs:
           bundle exec rake test:trilogy_proxy
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       AR_VERSION: '7.0'
     steps:

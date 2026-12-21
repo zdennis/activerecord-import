@@ -470,6 +470,15 @@ class ActiveRecord::Base
     #
     #   BlogPost.import columns, values, on_duplicate_key_update: { conflict_target: [ :author_id, :slug ], columns: [ :date_modified ] }
     #
+    # Symbols are quoted as column names. Strings are added to the SQL as
+    # written, so they can name an index expression:
+    #
+    #   User.import columns, values, on_duplicate_key_update: { conflict_target: "lower(email)", columns: [ :name ] }
+    #
+    # String values in :conflict_target, :constraint_name, :index_predicate,
+    # :condition and :columns are SQL fragments. Never build them from user
+    # input.
+    #
     # ===== :index_predicate
     #
     # The :index_predicate attribute optionally specifies a WHERE condition
@@ -483,7 +492,8 @@ class ActiveRecord::Base
     #
     # The :constraint_name attribute explicitly identifies the conflicting
     # unique index by name. Postgres documentation discourages using this method
-    # of identifying an index unless absolutely necessary. Below is an example:
+    # of identifying an index unless absolutely necessary. A Symbol is quoted
+    # as a constraint name; a String is used as written. Below is an example:
     #
     #   BlogPost.import columns, values, on_duplicate_key_update: { constraint_name: :blog_posts_pkey, columns: [ :date_modified ] }
     #

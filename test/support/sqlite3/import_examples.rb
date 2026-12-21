@@ -211,6 +211,33 @@ def should_support_sqlite_upsert_functionality
           end
         end
 
+        context "with :conflict_target" do
+          setup do
+            Section.import %w(order name), [[1, "Intro"]], validate: false
+          end
+
+          it "quotes symbol columns named after a reserved word" do
+            Section.import %w(order name), [[1, "Introduction"]], on_duplicate_key_update: { conflict_target: [:order], columns: [:name] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "Introduction", Section.find(1).name
+          end
+
+          it "quotes symbol columns when ignoring duplicates" do
+            Section.import %w(order name), [[1, "Introduction"]], on_duplicate_key_ignore: { conflict_target: [:order] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "Intro", Section.find(1).name
+          end
+
+          it "uses strings as written so they can name an index expression" do
+            Section.import %w(order name), [[2, "INTRO"]], on_duplicate_key_update: { conflict_target: "lower(name)", columns: [:name] }, validate: false
+
+            assert_equal 1, Section.count
+            assert_equal "INTRO", Section.find(1).name
+          end
+        end
+
         context "with no :conflict_target" do
           context "with a primary key named after a reserved word" do
             it "uses the quoted primary key as the conflict target" do

@@ -16,4 +16,6 @@ ActiveRecord::Schema.define do
   create_table :sections, primary_key: :order, force: :cascade do |t|
     t.string :name
   end
+
+  execute "CREATE UNIQUE INDEX index_sections_on_lower_name ON sections (lower(name))"
 end
