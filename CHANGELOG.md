@@ -8,6 +8,9 @@
   as `order`. Strings are still used as written, so a conflict target can be an index
   expression such as `"lower(email)"`. On PostgreSQL a quoted name is case-sensitive, so a
   Symbol must match the name as stored: lowercase, unless it was created with quotes.
+* Read times without a time zone, given as strings or dates in columns and values or in hashes,
+  in `Time.zone`, as imports of models do. They were stored as if they were in
+  `ActiveRecord.default_timezone`.
 
 ## Changes in 3.0.1
 

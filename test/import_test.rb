@@ -974,6 +974,31 @@ describe "#import" do
       Topic.import [:author_name, :title, :last_read], [["Bob Jones", "Topic 2", "2010/05/14"]]
       assert_equal "2010/05/14".to_date, Topic.last.last_read.to_date
     end
+
+    context "with time zone aware attributes" do
+      let(:model) do
+        Class.new(ActiveRecord::Base) do
+          self.table_name = "topics"
+          self.inheritance_column = nil
+          self.time_zone_aware_attributes = true
+
+          def self.name
+            "Topic"
+          end
+        end
+      end
+
+      ["2010-05-14 10:00:00", "2010-05-14 10:00:00 UTC", Date.new(2010, 5, 14), Time.utc(2010, 5, 14, 10), nil].each do |value|
+        it "should import #{value.inspect} as the same time as a model does" do
+          Time.use_zone("Tokyo") do
+            expected = model.new(last_read: value).last_read
+            model.import [:author_name, :title, :last_read], [["Bob Jones", "Topic 2", value]]
+            actual = model.last.last_read
+            expected.nil? ? assert_nil(actual) : assert_equal(expected, actual)
+          end
+        end
+      end
+    end
   end
 
   context "importing through an association scope" do
