@@ -1,5 +1,18 @@
 ## Unreleased
 
+### Breaking Changes
+
+* Importing columns and values, or hashes, now casts the values of time zone aware attributes, as
+  importing models and `create!` do. This changes what is stored if `Time.zone` isn't the same as
+  `ActiveRecord.default_timezone` (UTC by default). via #956.
+  * Strings without a time zone and dates are read in `Time.zone`. They were stored as if they were
+    in `ActiveRecord.default_timezone`. To import UTC strings, add the time zone, such as
+    `"2010-05-14 10:00:00 UTC"`, or pass a `Time`.
+  * A time imported into a `time` column keeps its time of day in `Time.zone` when it's on a date in
+    daylight saving time. It was stored an hour off.
+  * On PostgreSQL, an array literal such as `"{2010-05-14 10:00:00}"` for an array of timestamps
+    raises an error, whatever `Time.zone` is. Pass a Ruby array instead.
+
 ### Fixes
 
 * Quote Symbol values in `:conflict_target` (PostgreSQL and SQLite) and `:constraint_name`
@@ -8,9 +21,6 @@
   as `order`. Strings are still used as written, so a conflict target can be an index
   expression such as `"lower(email)"`. On PostgreSQL a quoted name is case-sensitive, so a
   Symbol must match the name as stored: lowercase, unless it was created with quotes.
-* Read times without a time zone, given as strings or dates in columns and values or in hashes,
-  in `Time.zone`, as imports of models do. They were stored as if they were in
-  `ActiveRecord.default_timezone`.
 
 ## Changes in 3.0.1
 
