@@ -974,6 +974,55 @@ describe "#import" do
       Topic.import [:author_name, :title, :last_read], [["Bob Jones", "Topic 2", "2010/05/14"]]
       assert_equal "2010/05/14".to_date, Topic.last.last_read.to_date
     end
+
+    context "with time zone aware attributes" do
+      let(:model) do
+        Class.new(ActiveRecord::Base) do
+          self.table_name = "topics"
+          self.inheritance_column = nil
+          self.time_zone_aware_attributes = true
+
+          def self.name
+            "Topic"
+          end
+        end
+      end
+
+      ["2010-05-14 10:00:00", "2010-05-14 10:00:00 UTC", Date.new(2010, 5, 14), Time.utc(2010, 5, 14, 10), nil].each do |value|
+        it "should import #{value.inspect} as the same time as a model does" do
+          Time.use_zone("Tokyo") do
+            expected = model.new(last_read: value).last_read
+            model.import [:author_name, :title, :last_read], [["Bob Jones", "Topic 2", value]]
+            actual = model.last.last_read
+            expected.nil? ? assert_nil(actual) : assert_equal(expected, actual)
+          end
+        end
+      end
+
+      it "should import hashes as the same time as a model does" do
+        Time.use_zone("Tokyo") do
+          value = "2010-05-14 10:00:00"
+          model.import [{ author_name: "Bob Jones", title: "Topic 2", last_read: value }]
+          assert_equal model.new(last_read: value).last_read, model.last.last_read
+        end
+      end
+
+      # 14:00 UTC is 10:00 in New York on this date, but 09:00 on the date times are stored with
+      ["10:00", Time.utc(2010, 6, 14, 14).in_time_zone("America/New_York")].each do |value|
+        it "should import #{value.inspect} into a time column as the same time as a model does" do
+          Time.use_zone("America/New_York") do
+            model.create!(author_name: "Bob Jones", title: "Topic 1", bonus_time: value)
+            expected = model.last.bonus_time
+            model.import [:author_name, :title, :bonus_time], [["Bob Jones", "Topic 2", value]]
+            actual = model.last
+
+            assert_equal "Topic 2", actual.title
+            assert_equal 10, actual.bonus_time.hour
+            assert_equal expected, actual.bonus_time
+          end
+        end
+      end
+    end
   end
 
   context "importing through an association scope" do

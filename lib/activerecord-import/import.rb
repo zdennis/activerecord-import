@@ -1304,6 +1304,12 @@ class ActiveRecord::Base
             "(#{val.to_sql})"
           elsif column
             type = type_for_attribute(column.name)
+            # Only cast reads values in Time.zone, serialize doesn't. Times are only changed by it for
+            # time columns, which keep the time of day, so skip the cast for others, as it's slow.
+            if type.is_a?(ActiveRecord::AttributeMethods::TimeZoneConversion::TimeZoneConverter) &&
+               (type.type == :time || !val.acts_like?(:time))
+              val = type.cast(val)
+            end
             val = !type.respond_to?(:subtype) && type.type == :boolean ? type.cast(val) : type.serialize(val)
             conn.quote(val)
           else
