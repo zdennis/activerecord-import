@@ -87,6 +87,16 @@ def should_support_basic_on_duplicate_key_update
           end
         end
 
+        it 'increments the lock_version when updating :all columns' do
+          user = User.create!(name: 'Salomon', lock_version: 3)
+
+          User.import([User.new(id: user.id, name: 'Nathan')], on_duplicate_key_update: :all)
+
+          user.reload
+          assert_equal 'Nathan', user.name
+          assert_equal 4, user.lock_version
+        end
+
         it 'upsert optimistic lock columns other than lock_version by model' do
           accounts = [
             Account.new(name: 'Salomon'),
@@ -249,6 +259,16 @@ def should_support_basic_on_duplicate_key_update
             assert_equal user.name, "#{users[i].name} Rothschild"
             assert_equal 0, user.lock_version
           end
+        end
+
+        it 'updates the lock_version like any other column when updating :all columns' do
+          user = User.create!(name: 'Salomon', lock_version: 3)
+
+          ActiveRecord::Base.lock_optimistically = false # Disable locking
+          User.import([User.new(id: user.id, name: 'Nathan', lock_version: 7)], on_duplicate_key_update: :all)
+          ActiveRecord::Base.lock_optimistically = true # Enable locking
+
+          assert_equal 7, user.reload.lock_version
         end
       end
     end

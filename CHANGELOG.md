@@ -21,6 +21,9 @@
   as `order`. Strings are still used as written, so a conflict target can be an index
   expression such as `"lower(email)"`. On PostgreSQL a quoted name is case-sensitive, so a
   Symbol must match the name as stored: lowercase, unless it was created with quotes.
+* Fix `on_duplicate_key_update: :all` and `columns: :all` for models with optimistic locking.
+  Importing models raised "multiple assignments to same column" on PostgreSQL, and on MySQL and
+  MariaDB `lock_version` was reset instead of incremented. via #957.
 
 ## Changes in 3.0.1
 
