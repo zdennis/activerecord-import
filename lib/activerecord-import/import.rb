@@ -884,8 +884,8 @@ class ActiveRecord::Base
 
     # Returns a copy of the +on_duplicate_key_update+ option to import with, so it can be
     # changed, such as when adding timestamp columns, without modifying the option that was
-    # passed in. :all is replaced by the columns other than the primary key and the
-    # timestamps recorded on create.
+    # passed in. :all is replaced by the columns other than the primary key, the
+    # timestamps recorded on create and the locking column.
     def on_duplicate_key_update_for_import(on_duplicate_key_update, column_names, options)
       symbolized_column_names = Array(column_names).map(&:to_sym)
       symbolized_primary_key = Array(primary_key).map(&:to_sym)
@@ -895,6 +895,8 @@ class ActiveRecord::Base
       if record_timestamps && options[:timestamps]
         updatable_columns -= timestamp_attributes_for_create_in_model.map(&:to_sym)
       end
+      # The import increments the locking column itself
+      updatable_columns.delete(locking_column.to_sym) if locking_enabled?
 
       if on_duplicate_key_update.is_a?(Hash)
         on_duplicate_key_update.each_with_object({}) do |(k, v), duped_options|
