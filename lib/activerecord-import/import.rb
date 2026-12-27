@@ -1009,6 +1009,48 @@ class ActiveRecord::Base
       models - failed_instances
     end
 
+    # Returns the models that the returned +ids+ belong to, in the same order, when an upsert
+    # returned fewer ids than there are models. That happens when rows are skipped, such as those
+    # that don't meet its :condition. Models are found by the values of the :conflict_target
+    # columns. Returns nil if those can't tell which rows were skipped.
+    def models_for_returned_ids(models, ids, options)
+      on_duplicate_key_update = options[:on_duplicate_key_update]
+      return if !on_duplicate_key_update.is_a?(Hash) || on_duplicate_key_update[:constraint_name].present?
+      return if options[:no_returning] && !options[:recursive]
+
+      conflict_columns = Array(on_duplicate_key_update[:conflict_target]).reject(&:blank?).presence || Array(primary_key)
+      conflict_columns = conflict_columns.map { |name| column_name_for_import(name) }
+      return unless conflict_columns.any? && conflict_columns.all? { |name| columns_hash.key?(name) }
+
+      keys = conflict_keys_for_ids(ids, conflict_columns)
+      return if keys.nil? || keys.any?(&:nil?)
+
+      model_key = ->(model) { conflict_columns.map { |name| model._read_attribute(name) } }
+      # The database fills in the primary key of models without one, so those can't be matched by it
+      without_key = ->(model) { targets_primary_key?(conflict_columns) && model_key.call(model).include?(nil) }
+      models_without_key, models_with_key = models.partition(&without_key)
+      models_by_key = models_with_key.group_by(&model_key)
+      ids_per_key = keys.tally
+      return if models_by_key.any? { |key, group| ids_per_key.key?(key) && ids_per_key[key] != group.size }
+
+      written_models = keys.map do |key|
+        (models_by_key[key] || models_without_key).shift
+      end
+      written_models if written_models.none?(&:nil?) && models_without_key.empty?
+    end
+
+    def targets_primary_key?(conflict_columns)
+      conflict_columns == Array(primary_key).map(&:to_s)
+    end
+
+    def conflict_keys_for_ids(ids, conflict_columns)
+      return ids.map { |id| Array(id) } if targets_primary_key?(conflict_columns)
+      return if primary_key.blank? || primary_key.is_a?(Array)
+
+      keys = unscoped.where(primary_key => ids).pluck(primary_key, *conflict_columns).to_h { |id, *key| [id, key] }
+      ids.map { |id| keys[id] }
+    end
+
     # Synchronizes +instances+ with the database like ActiveRecord::Base.synchronize,
     # but rather than discarding their changes, it assigns the database values
     # on top of them. Once the instances are marked clean, previous_changes then
@@ -1051,6 +1093,9 @@ class ActiveRecord::Base
     def set_attributes_and_mark_clean(conn, models, import_result, timestamps, options)
       return if models.nil?
       models = imported_models(models, import_result, options)
+      if models.size > import_result.ids.size
+        models = models_for_returned_ids(models, import_result.ids, options) || models
+      end
 
       # if ids were returned for all models we know all were updated
       if models.size == import_result.ids.size
