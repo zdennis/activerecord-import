@@ -591,6 +591,40 @@ def should_support_postgresql_upsert_functionality
             perform_import
             assert_equal 'foo', updated_alarm.metadata
           end
+
+          it "sets the ids of the imported models when a row is skipped" do
+            skipped = Alarm.new(device_id: 17, alarm_type: 1, status: 1, metadata: 'bar')
+            alarms = [Alarm.new(device_id: 18, alarm_type: 1, status: 1), skipped, Alarm.new(device_id: 19, alarm_type: 1, status: 1)]
+
+            Alarm.import alarms, returning: :device_id, on_duplicate_key_update: {
+              conflict_target: [:device_id, :alarm_type],
+              index_predicate: 'status <> 0',
+              condition: "alarms.metadata NOT LIKE '%foo%'",
+              columns: [:metadata]
+            }
+
+            assert_equal([18, 19], [alarms.first, alarms.last].map { |alarm| Alarm.find(alarm.id).device_id })
+            assert_equal [18, 17, 19], alarms.map(&:device_id)
+            assert skipped.new_record?
+            assert skipped.changed?
+          end
+
+          it "imports the associations of the other models when a row is skipped" do
+            existing = Topic.create!(title: "Existing", author_name: "Author", replies_count: 5)
+            existing.title = "Changed"
+            topics = [Build(:topic_with_book), existing, Build(:topic_with_book)]
+
+            assert_difference("Book.count", topics.sum { |topic| topic.books.size }) do
+              Topic.import topics, recursive: true, validate: false, on_duplicate_key_update: {
+                conflict_target: [:id], condition: "topics.replies_count < 5", columns: [:title]
+              }
+            end
+
+            assert_equal "Existing", existing.reload.title
+            [topics.first, topics.last].each do |topic|
+              assert_equal topic.books.map(&:title).sort, Book.where(topic_id: topic.id).map(&:title).sort
+            end
+          end
         end
 
         context "with :constraint_name" do

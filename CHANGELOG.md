@@ -21,6 +21,10 @@
   as `order`. Strings are still used as written, so a conflict target can be an index
   expression such as `"lower(email)"`. On PostgreSQL a quoted name is case-sensitive, so a
   Symbol must match the name as stored: lowercase, unless it was created with quotes.
+* Fix a recursive import losing associations, without an error, when `on_duplicate_key_update`
+  skips a row, such as one that doesn't meet its `:condition`. The models that were written now
+  get their ids, also without `:recursive`, and a skipped model is left as it was rather than
+  marked persisted. This needs a `:conflict_target` made of columns, or the default one.
 
 ## Changes in 3.0.1
 
